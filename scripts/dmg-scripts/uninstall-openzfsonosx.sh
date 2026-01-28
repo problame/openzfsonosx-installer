@@ -64,6 +64,23 @@ if [ -c /dev/zfs ] ; then
 fi
 
 echo "Checking if zfs.kext is loaded" | tee -a $ULOG
+if [ $(/usr/sbin/kextstat -b org.openzfsonosx.zfs | wc -l) -gt 1 ] ; then
+	echo "zfs.kext is loaded" | tee -a "$ULOG"
+	echo "Unloading zfs.kext" | tee -a "$ULOG"
+set +e
+   	sudo /sbin/kextunload -b org.openzfsonosx.zfs
+	err=$?
+set -e
+	if [ "$err" -eq 0 ] ; then
+		echo "zfs.kext was unloaded" | tee -a "$ULOG"
+	else
+		echo "zfs.kext failed to unload with error code $err" | tee -a "$ULOG"
+		echo "Exiting uninstaller" | tee -a "$ULOG"
+		echo "Uninstaller log is at $ULOG"
+		exit 1
+	fi
+fi
+# Fallback for legacy bundle identifiers (net.lundman.*)
 if [ $(/usr/sbin/kextstat -b net.lundman.zfs | wc -l) -gt 1 ] ; then
 	echo "zfs.kext is loaded" | tee -a "$ULOG"
 	echo "Unloading zfs.kext" | tee -a "$ULOG"
